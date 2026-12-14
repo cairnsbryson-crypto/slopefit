@@ -3,7 +3,7 @@ import {
   Circle, Square, Diamond, Mountain, Snowflake, Trees, Compass, Layers, Wind,
   Wallet, Ruler, Shirt, Eye, HardHat, Hand, Palette, ListChecks, Sparkles,
   User, Users, ChevronRight, ChevronLeft, ShoppingBag, RotateCcw, Lock, Check,
-  X, Search, Crown, ChevronDown, Globe, BookOpen, Share2,
+  X, Search, Crown, ChevronDown, Globe, BookOpen, Share2, Weight, ShieldCheck,
 } from "lucide-react";
 import { supabase } from "./supabaseClient";
 
@@ -1309,7 +1309,7 @@ function SkierMarker({ sport }) {
 function ElevationProgress({ step, total, sport }) {
   const pct = total <= 0 ? 0 : (step / total) * 100;
   return (
-    <div className="relative w-full h-16 mb-8 select-none">
+    <div className="relative w-full h-10 mb-6 select-none">
       {/* pathLength normalises the polyline to 100 units whatever its real
           geometry, so the drawn head lands exactly on the percentage. The
           previous dasharray guessed the path at 460 units against an
@@ -1407,7 +1407,7 @@ function OptionCard({ selected, onClick, title, desc, icon: Icon, iconFilled, fi
       }`}
     >
       {Icon && (
-        <span className="mt-0.5 flex-shrink-0 flex items-center gap-0.5">
+        <span className="mt-0.5 flex-shrink-0 w-11 flex items-center gap-0.5">
           <Icon size={22} color={selected ? "#000000" : "#FFFFFF"} strokeWidth={2.4} fill={iconFilled ? (selected ? "#000000" : "#FFFFFF") : "none"} fillOpacity={iconFilled ? fillOpacity ?? 1 : 0} />
           {double && <Icon size={22} color={selected ? "#000000" : "#FFFFFF"} strokeWidth={2.4} fill={selected ? "#000000" : "#FFFFFF"} />}
         </span>
@@ -1435,7 +1435,7 @@ function Swatch({ color, selected, disabled, onClick }) {
           : "border-white/15 hover:border-white/50 hover:-translate-y-0.5 active:scale-95"
       }`}
     >
-      <span className="w-full aspect-square rounded-lg border border-white/20 flex items-center justify-center" style={{ backgroundColor: color.hex }}>
+      <span className="w-full aspect-square sm:aspect-[16/9] rounded-lg border border-white/20 flex items-center justify-center" style={{ backgroundColor: color.hex }}>
         {selected && <Check size={18} strokeWidth={3.5} color={color.tone === "dark" ? "#FFFFFF" : "#0B0B0C"} />}
       </span>
       <span className={`text-[10px] uppercase tracking-wide font-semibold leading-none ${selected ? "text-white" : "text-white/50"}`}>{color.label}</span>
@@ -1969,8 +1969,8 @@ export default function SlopeFit() {
       <SnowFall />
 
       <div className="w-full bg-black/60 backdrop-blur-md sticky top-0 z-20">
-        <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
-          <button onClick={restart} className="flex items-center gap-2 flex-shrink-0 group" aria-label="Return to SlopeFit home">
+        <div className="max-w-3xl mx-auto px-6 py-4 flex items-center gap-3">
+          <button onClick={restart} className="flex items-center gap-2 flex-shrink-0 group mr-auto" aria-label="Return to SlopeFit home">
             <Mountain size={22} color="#FFFFFF" strokeWidth={2.6} className="group-hover:scale-110 transition-transform" />
             <span className="font-display font-black text-xl tracking-wide uppercase">SlopeFit</span>
           </button>
@@ -2002,7 +2002,7 @@ export default function SlopeFit() {
           </div>
 
           <div className="flex items-center gap-2.5 flex-shrink-0">
-            {phase !== "premium" && (
+            {phase !== "premium" && phase !== "quiz" && (
               <button
                 onClick={goToPremium}
                 className="flex items-center gap-1.5 text-xs uppercase tracking-widest font-bold border border-white text-white px-2.5 sm:px-3.5 py-2 rounded-full hover:bg-white hover:text-black transition-colors"
@@ -2013,9 +2013,9 @@ export default function SlopeFit() {
             )}
             {phase === "intro" ? (
               <button onClick={() => setPhase("quiz")} className="text-xs uppercase tracking-widest font-bold bg-white text-black px-4 py-2 rounded-full hover:bg-white/85 transition-colors flex-shrink-0">Start</button>
-            ) : phase !== "premium" && phase !== "about" && phase !== "legal" && (
+            ) : phase === "results" && (
               <span className="text-xs uppercase tracking-widest text-white/50 font-semibold flex-shrink-0">
-                {phase === "quiz" ? `Step ${stepIndex + 1} / ${STEPS.length}` : "Your Setup"}
+                Your Setup
               </span>
             )}
           </div>
@@ -2219,20 +2219,23 @@ export default function SlopeFit() {
              long ones (colours, budget) still grow and scroll normally. */
           <div key={currentKey} className="min-h-[calc(100vh-17rem)] flex flex-col justify-center" style={{ animation: "slopefitIn 0.35s ease" }}>
             <ElevationProgress step={stepIndex} total={STEPS.length - 1} sport={sport} />
+            <p className="text-[11px] uppercase tracking-[0.2em] text-white/45 font-bold mb-2">
+              Question {stepIndex + 1} of {STEPS.length}
+            </p>
 
             {currentKey === "gender" && (
               <div>
-                <h2 className="font-display font-black text-3xl uppercase tracking-wide mb-1">Who are we kitting out?</h2>
+                <h2 className="font-display font-black text-3xl uppercase tracking-wide mb-1">Who's the gear for?</h2>
                 <p className="text-sm text-white/50 mb-6">Sets which cuts and sizing we pull from — so you never get sent the wrong fit.</p>
                 <div className="grid gap-3">
-                  {GENDERS.map((g) => (<OptionCard key={g.id} selected={answers.gender === g.id} onClick={() => selectAnswer("gender", g.id)} title={g.label} desc={g.desc} icon={g.icon} />))}
+                  {GENDERS.map((g) => (<OptionCard key={g.id} selected={answers.gender === g.id} onClick={() => selectAnswer("gender", g.id)} title={g.label} desc={g.desc} />))}
                 </div>
               </div>
             )}
 
             {currentKey === "ability" && (
               <div>
-                <h2 className="font-display font-black text-3xl uppercase tracking-wide mb-1">Where's your ability at?</h2>
+                <h2 className="font-display font-black text-3xl uppercase tracking-wide mb-1">How well do you {sport === "snowboard" ? "ride" : "ski"}?</h2>
                 <p className="text-sm text-white/50 mb-6">Same markings the runs use — circle, square, diamond, double diamond.</p>
                 <div className="grid gap-3">
                   {ABILITY.map((a) => (<OptionCard key={a.id} selected={answers.ability === a.id} onClick={() => selectAnswer("ability", a.id)} title={a.label} desc={a.desc} icon={a.icon} iconFilled={a.filled} fillOpacity={a.fillOpacity} double={a.double} />))}
@@ -2252,8 +2255,8 @@ export default function SlopeFit() {
 
             {currentKey === "terrain" && (
               <div>
-                <h2 className="font-display font-black text-3xl uppercase tracking-wide mb-1">What terrain do you chase?</h2>
-                <p className="text-sm text-white/50 mb-6">Pick as many as you like — we'll balance your setup across them.</p>
+                <h2 className="font-display font-black text-3xl uppercase tracking-wide mb-1">Where do you {sport === "snowboard" ? "ride" : "ski"} most?</h2>
+                <p className="text-sm text-white/50 mb-6">Pick as many as you like and we'll balance your setup across them.</p>
                 <div className="grid sm:grid-cols-2 gap-3">
                   {TERRAIN.map((t) => (<OptionCard key={t.id} selected={(answers.terrain || []).includes(t.id)} onClick={() => toggleAnswer("terrain", t.id)} title={t.label} desc={t.desc} icon={t.icon} />))}
                 </div>
@@ -2306,7 +2309,7 @@ export default function SlopeFit() {
                       <input type="number" inputMode="numeric" min={100} max={230} placeholder="e.g. 175" value={answers.heightCm ?? ""} onChange={(e) => updateMeasure("heightCm", e.target.value)} className="bg-transparent text-white text-2xl font-display font-bold outline-none placeholder-white/25 border-b border-white/20 focus:border-white pb-1 transition-colors" />
                     </label>
                     <label className="rounded-xl border border-white/18 bg-white/[0.04] p-5 flex flex-col gap-2 focus-within:border-white/60 transition-colors">
-                      <span className="flex items-center gap-2 text-xs uppercase tracking-widest text-white/50 font-semibold"><Shirt size={15} /> Weight (kg)</span>
+                      <span className="flex items-center gap-2 text-xs uppercase tracking-widest text-white/50 font-semibold"><Weight size={15} /> Weight (kg)</span>
                       <input type="number" inputMode="numeric" min={30} max={200} placeholder="e.g. 72" value={answers.weightKg ?? ""} onChange={(e) => updateMeasure("weightKg", e.target.value)} className="bg-transparent text-white text-2xl font-display font-bold outline-none placeholder-white/25 border-b border-white/20 focus:border-white pb-1 transition-colors" />
                     </label>
                   </div>
@@ -2327,7 +2330,7 @@ export default function SlopeFit() {
                       {answers.heightCm && <span className="text-[11px] text-white/35">= {answers.heightCm} cm</span>}
                     </div>
                     <label className="rounded-xl border border-white/18 bg-white/[0.04] p-5 flex flex-col gap-2 focus-within:border-white/60 transition-colors">
-                      <span className="flex items-center gap-2 text-xs uppercase tracking-widest text-white/50 font-semibold"><Shirt size={15} /> Weight (lb)</span>
+                      <span className="flex items-center gap-2 text-xs uppercase tracking-widest text-white/50 font-semibold"><Weight size={15} /> Weight (lb)</span>
                       <input type="number" inputMode="numeric" min={66} max={440} placeholder="e.g. 160" value={pounds} onChange={(e) => setPounds(e.target.value)} className="bg-transparent text-white text-2xl font-display font-bold outline-none placeholder-white/25 border-b border-white/20 focus:border-white pb-1 transition-colors" />
                       {answers.weightKg && <span className="text-[11px] text-white/35">= {answers.weightKg} kg</span>}
                     </label>
@@ -2339,7 +2342,7 @@ export default function SlopeFit() {
 
             {currentKey === "colors" && (
               <div>
-                <h2 className="font-display font-black text-3xl uppercase tracking-wide mb-1">Build your colorway.</h2>
+                <h2 className="font-display font-black text-3xl uppercase tracking-wide mb-1">Pick your colors.</h2>
                 <p className="text-sm text-white/50 mb-5">
                   Pick up to {MAX_COLORS} colors and every piece gets matched to them. Lights, darks, and brights all in play.
                 </p>
@@ -2363,7 +2366,7 @@ export default function SlopeFit() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+                <div className="grid grid-cols-5 gap-2">
                   {PALETTE.map((c) => (
                     <Swatch key={c.id} color={c} selected={(answers.colors || []).includes(c.id)} disabled={(answers.colors || []).length >= MAX_COLORS} onClick={() => toggleColor(c.id)} />
                   ))}
@@ -2386,7 +2389,7 @@ export default function SlopeFit() {
                       : b.maxUSD
                       ? `Under ${formatPrice(b.maxUSD, currency)} total`
                       : `${formatPrice(b.minUSD, currency)}+ total`;
-                    return <OptionCard key={b.id} selected={answers.budget === b.id} onClick={() => selectAnswer("budget", b.id)} title={b.label} desc={`${b.desc} · ${range}`} icon={Wallet} />;
+                    return <OptionCard key={b.id} selected={answers.budget === b.id} onClick={() => selectAnswer("budget", b.id)} title={b.label} desc={`${b.desc} · ${range}`} />;
                   })}
                 </div>
               </div>
@@ -2400,6 +2403,16 @@ export default function SlopeFit() {
                 {stepIndex === STEPS.length - 1 ? "See my setup" : "Next"} <ChevronRight size={20} />
               </button>
             </div>
+
+            {/* Said once, quietly, on every step: where the picks come from.
+                Counts are derived from the catalog so they cannot drift. */}
+            <p className="mt-10 pt-5 border-t border-white/10 flex items-start gap-2 text-xs text-white/40 leading-relaxed">
+              <ShieldCheck size={14} className="flex-shrink-0 mt-0.5" />
+              <span>
+                Free, no sign-up. Picks come from {stats.products} products across {stats.brands} brands,
+                each checked against the brand's own site.
+              </span>
+            </p>
           </div>
         )}
 
