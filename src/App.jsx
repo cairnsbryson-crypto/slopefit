@@ -2721,10 +2721,11 @@ export default function SlopeFit() {
               <div className="rounded-xl border border-white/15 bg-white/[0.05] p-5 mb-10 max-w-xl">
                 <p className="text-sm text-white/75 leading-relaxed">
                   <strong className="text-white">The short version:</strong> your quiz answers — including
-                  your height and weight — never leave your browser. We run no analytics, no advertising
-                  network and no session recording. One third-party script does load: Skimlinks, which
-                  turns our "Shop" links into affiliate links and sets a cookie to record that a click
-                  came from here. The only personal information we ever receive is your email address,
+                  your height and weight — never leave your browser. We run no advertising network and no
+                  session recording, and the analytics we do run are cookieless and never identify
+                  you. Two third-party scripts load: Skimlinks, which turns our "Shop" links into
+                  affiliate links and sets a cookie to record that a click came from here, and
+                  Vercel's analytics, which counts page views. The only personal information we ever receive is your email address,
                   and only if you choose to sign in.
                 </p>
               </div>
@@ -2775,8 +2776,9 @@ export default function SlopeFit() {
                 <ul className="list-none space-y-2.5 my-1">
                   {[
                     "Our host, Vercel, keeps standard server logs, which include IP addresses. That is ordinary web hosting, not analytics we run.",
+                    "We use Vercel Web Analytics to count page views and see which site or app a visitor arrived from. It sets no cookies, stores no identifier on your device and does not follow you to other sites, so there is nothing here to consent to or opt out of. We use it to answer one question: whether anyone is finding the site, and from where.",
                     "Product photographs are loaded directly from each brand's own servers rather than copied onto ours. That means the brand's image host can see your IP address and which image was requested — the same as if you visited their site. It also means we are showing you the brand's real photo rather than a stale copy.",
-                    "We use Skimlinks to earn a commission on gear you buy. Their script runs on every page, rewrites \"Shop\" links into affiliate links, and sets a cookie so a later purchase can be credited back to us. It can see which pages you view here and which product links you click, under Skimlinks' own privacy policy at skimlinks.com/privacy-policies. It is the only third-party script on the site, and blocking it costs you nothing — the links still work.",
+                    "We use Skimlinks to earn a commission on gear you buy. Their script runs on every page, rewrites \"Shop\" links into affiliate links, and sets a cookie so a later purchase can be credited back to us. It can see which pages you view here and which product links you click, under Skimlinks' own privacy policy at skimlinks.com/privacy-policies. It is one of the two third-party scripts on the site, and blocking it costs you nothing — the links still work.",
                     "If a \"Shop\" link is an affiliate link, following it hands you to that retailer or affiliate network, which will set its own cookies under its own privacy policy. We receive no personal information back — at most an anonymous record that a sale occurred.",
                   ].map((t) => (
                     <li key={t} className="flex gap-3 items-start">
@@ -2790,8 +2792,8 @@ export default function SlopeFit() {
               <AboutSection n="04" title="What we don't do">
                 <p>
                   We do not sell, rent or share your personal information. Apart from the Skimlinks
-                  affiliate script described above, we run no advertising networks, analytics packages,
-                  session recorders or tracking pixels. We do not build a profile of you, and we do not
+                  affiliate script and the cookieless analytics described above, we run no advertising
+                  networks, session recorders or tracking pixels. We do not build a profile of you, and we do not
                   email you anything except the sign-in link you asked for.
                 </p>
               </AboutSection>
