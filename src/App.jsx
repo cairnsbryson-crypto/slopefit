@@ -635,6 +635,43 @@ function matchPercent(item, category, answers, fit, pantFit) {
   return Math.max(80, Math.min(98, Math.round((raw / ceiling) * 100) + 20));
 }
 
+/* "Why this pick", in words, for every result card. Built from exactly
+   the fields scoreItem() rewards, so it can only ever say something the
+   ranking actually used - it is the score explained, not marketing copy.
+   It replaced a "% match" bar whose number was clamped to 80-98 so it
+   never looked bad, which is precisely the kind of figure that makes a
+   recommendation harder to trust rather than easier. */
+const TERRAIN_SHORT = { groomed: "groomers", powder: "powder", park: "the park", backcountry: "the backcountry", moguls: "moguls", ice: "hardpack" };
+const listJoin = (a) => (a.length <= 1 ? a[0] || "" : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
+const FIT_SHORT = { slim: "Slim", regular: "Regular", baggy: "Relaxed" };
+
+function pickReasons(item, category, answers, sport) {
+  const chosen = answers.colors || [];
+  const hits = item.colors.filter((c) => chosen.includes(c));
+  const names = hits.map((c) => colorById[c]?.label.toLowerCase()).filter(Boolean);
+  const color = item.customizable
+    ? "Plain leather you can dye to match"
+    : hits.length
+    ? `${hits.length === item.colors.length ? "In" : "Comes in"} your ${listJoin(names)}`
+    : null;
+
+  const terr = (answers.terrain || []).filter((t) => item.terrain.includes(t)).map((t) => TERRAIN_SHORT[t]);
+  const terrain = terr.length ? `Built for ${listJoin(terr.slice(0, 2))}` : null;
+
+  const who = sport === "snowboard" ? "riders" : "skiers";
+  const levels = { beginner: "beginners", intermediate: `intermediate ${who}`, advanced: `advanced ${who}`, expert: "experts" };
+  const ability = item.ability.includes(answers.ability) ? `Suits ${levels[answers.ability]}` : null;
+
+  const styleId = (answers.style || []).find((s) => item.style.includes(s));
+  const style = styleId ? `${STYLE.find((x) => x.id === styleId)?.label} look` : null;
+
+  const budget = answers.budget && item.tier === answers.budget ? "In your budget" : null;
+
+  // Underfoot the ride decides the pick; for clothing the colour does.
+  const order = category === "skis" ? [ability, terrain, style, budget] : [color, style, terrain, ability, budget];
+  return { reasons: order.filter(Boolean).slice(0, 3), offPalette: chosen.length > 0 && !hits.length && !item.customizable };
+}
+
 const TERRAIN_LENGTH_OFFSET = { groomed: -18, ice: -16, moguls: -20, park: -24, powder: -8, backcountry: -6 };
 /* Ski length reads best against your own body, and the shop-floor rule is
    chin for a beginner up to the top of your head for an expert. Combined
@@ -1648,7 +1685,7 @@ function OurDays() {
    clipboard everywhere else. A share the user cancels rejects with
    AbortError, which is not a failure and must not fall through to the
    copy path, or dismissing the sheet silently copies instead. */
-function ShareSetup({ sport }) {
+function ShareSetup({ sport, primary }) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -1678,16 +1715,14 @@ function ShareSetup({ sport }) {
   return (
     <button
       onClick={onShare}
-      className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide border border-white/30 hover:border-white/70 hover:bg-white/10 text-white px-4 py-2 rounded-full transition-colors"
+      className={primary
+        ? "flex items-center gap-2 text-sm font-bold uppercase tracking-wide bg-white text-black hover:bg-white/85 px-4 py-2.5 rounded-lg transition-colors"
+        : "flex items-center gap-2 text-sm font-bold uppercase tracking-wide border border-white/30 hover:border-white/70 hover:bg-white/10 text-white px-4 py-2 rounded-full transition-colors"}
     >
       {copied ? <Check size={16} /> : <Share2 size={16} />}
       {copied ? "Link copied" : failed ? "Copy failed" : "Share my setup"}
     </button>
   );
-}
-
-function Chip({ children }) {
-  return <span className="text-xs uppercase tracking-wide font-semibold border border-white/25 bg-white/[0.04] rounded-full px-3 py-1.5 text-white/80">{children}</span>;
 }
 
 export default function SlopeFit() {
@@ -2418,67 +2453,67 @@ export default function SlopeFit() {
 
         {phase === "results" && (
           <div style={{ animation: "slopefitIn 0.4s ease" }}>
-            <RidgeDivider opacity={0.6} height={10} />
-            <p className="text-xs uppercase tracking-[0.2em] text-white/60 font-bold mt-4 mb-3">Your coordinated setup</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-white/60 font-bold mt-2 mb-3">Your coordinated setup</p>
             <h2 className="font-display font-black text-4xl uppercase tracking-tight mb-2">Ready to ride.</h2>
-            <p className="text-sm text-white/45 mb-5">
+            <p className="text-sm text-white/50 mb-6">
               {[
                 answers.gender && GENDER_LABELS[answers.gender],
                 answers.ability && ABILITY.find((a) => a.id === answers.ability)?.label,
                 (answers.terrain || []).map((t) => TERRAIN.find((x) => x.id === t)?.label).filter(Boolean).join(" + "),
                 (answers.style || []).map((s) => STYLE.find((x) => x.id === s)?.label).filter(Boolean).join(" + "),
+                sport === "snowboard" && answers.stance && STANCE.find((x) => x.id === answers.stance)?.label,
               ].filter(Boolean).join(" · ")}
             </p>
 
-            <div className="flex flex-wrap items-center gap-2 mb-3">
-              {answers.gender && <Chip>{GENDER_LABELS[answers.gender]}</Chip>}
-              <Chip>Jacket: {FIT_LABELS[fit]}</Chip>
-              <Chip>Pants: {FIT_LABELS[pantFit]}</Chip>
-              {size && <Chip>Size: {size}</Chip>}
-              {skiLength && <Chip>Ski length: {skiLength}cm</Chip>}
-              {boardLength && <Chip>Board length: {boardLength}cm</Chip>}
-              {sport === "snowboard" && answers.stance && (
-                <Chip>Stance: {STANCE.find((s) => s.id === answers.stance)?.label}</Chip>
-              )}
-              <Chip>Est. total: {formatPrice(total, currency)}</Chip>
-            </div>
+            {/* The numbers worth remembering, in one strip. This used to be a
+                wall of eight pill chips that pushed the gear itself below the
+                fold on a phone. */}
+            {(() => {
+              const len = sport === "snowboard" ? boardLength : skiLength;
+              const specs = [
+                len && { label: sport === "snowboard" ? "Board length" : "Ski length", value: `${len} cm` },
+                size && { label: "Jacket & pants", value: `Size ${size}` },
+                { label: "Fit", value: fit === pantFit ? FIT_SHORT[fit] : `${FIT_SHORT[fit]} top, ${FIT_SHORT[pantFit].toLowerCase()} pants` },
+                { label: "Est. total", value: formatPrice(total, currency) },
+              ].filter(Boolean);
+              const cols = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4" }[specs.length];
+              return (
+                <div className={`grid grid-cols-2 ${cols} gap-px bg-white/12 rounded-xl overflow-hidden border border-white/15 mb-5`}>
+                  {specs.map((sp, k) => (
+                    <div key={sp.label} className={`bg-[#0B0B0C] px-4 py-3 ${specs.length % 2 && k === specs.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
+                      <p className="text-[10px] uppercase tracking-widest text-white/45 font-bold">{sp.label}</p>
+                      <p className="font-display font-bold text-xl mt-0.5">{sp.value}</p>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
 
-            <div className="flex items-center gap-2 mb-8">
-              <span className="text-xs uppercase tracking-widest text-white/40 font-semibold">Your palette</span>
-              <div className="flex gap-1.5">
-                {chosenColors.map((c) => (<span key={c.id} title={c.label} className="w-5 h-5 rounded-full border border-white/25" style={{ backgroundColor: c.hex }} />))}
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+              <div className="flex items-center gap-2">
+                <span className="text-xs uppercase tracking-widest text-white/45 font-semibold">Your colors</span>
+                <div className="flex gap-1.5">
+                  {chosenColors.map((c) => (<span key={c.id} title={c.label} className="w-5 h-5 rounded-full border border-white/40" style={{ backgroundColor: c.hex }} />))}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => { setStepIndex(0); setPhase("quiz"); }} className="text-sm font-bold uppercase tracking-wide text-white/60 hover:text-white px-3 py-2.5 transition-colors">Edit answers</button>
+                <ShareSetup sport={sport} primary />
               </div>
             </div>
 
-            {/* Compare mode toggle. Premium unlocks a side-by-side view of
-                the top three matches per category instead of just the one
-                pick - everything it needs (the full ranked list, match
-                scores) already existed, it just wasn't being shown. */}
-            <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-              <p className="text-xs uppercase tracking-widest text-white/40 font-semibold">
-                {compareMode && isPremium ? "Top 3 per category" : "Your setup"}
-              </p>
-              {isPremium ? (
+            {isPremium && (
+              <div className="flex justify-end mb-4">
                 <button
                   onClick={() => setCompareMode((v) => !v)}
                   className={`text-xs uppercase tracking-widest font-bold px-3 py-1.5 rounded-lg border transition-colors ${
-                    compareMode
-                      ? "bg-white text-black border-white"
-                      : "text-white/60 border-white/25 hover:border-white/60 hover:text-white"
+                    compareMode ? "bg-white text-black border-white" : "text-white/60 border-white/25 hover:border-white/60 hover:text-white"
                   }`}
                 >
                   {compareMode ? "Exit compare" : "Compare mode"}
                 </button>
-              ) : (
-                <button
-                  onClick={goToPremium}
-                  title="Compare your top 3 matches side-by-side with Premium"
-                  className="flex items-center gap-1.5 text-xs uppercase tracking-widest font-bold px-3 py-1.5 rounded-lg border border-white/20 text-white/50 hover:border-white/50 hover:text-white transition-colors"
-                >
-                  <Lock size={12} /> Compare mode
-                </button>
-              )}
-            </div>
+              </div>
+            )}
 
             {compareMode && isPremium ? (
               <div className="flex flex-col gap-6 mb-10">
@@ -2547,9 +2582,8 @@ export default function SlopeFit() {
                 // Never render an off-palette swatch — only show colors this
                 // piece actually shares with the chosen palette.
                 const displayColors = isExact ? item.colors : overlap;
-                const pct = matchPercent(item, category, answers, fit, pantFit);
                 return (
-                  <div key={category} className="rounded-xl border border-white/16 bg-white/[0.04] backdrop-blur-sm p-5 flex flex-col gap-3 hover:border-white/35 hover:bg-white/[0.07] transition-colors">
+                  <div key={category} className="min-w-0 rounded-xl border border-white/16 bg-white/[0.04] backdrop-blur-sm p-5 flex flex-col gap-3 hover:border-white/35 hover:bg-white/[0.07] transition-colors">
                     <ProductImage item={item} category={category} sport={sport} chosenColors={answers.colors} />
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -2571,29 +2605,23 @@ export default function SlopeFit() {
                       <span className="font-bold text-white whitespace-nowrap">{formatPrice(item.price, currency)}</span>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden">
-                        <div className="h-full bg-white rounded-full" style={{ width: `${pct}%`, transition: "width 0.4s ease" }} />
-                      </div>
-                      <span className="text-[10px] uppercase tracking-wide font-bold text-white/50 whitespace-nowrap">{pct}% match</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {displayColors.length > 0 ? (
-                        <>
-                          {displayColors.map((cid) => {
-                            const c = colorById[cid];
-                            if (!c) return null;
-                            return <span key={cid} title={c.label} className="w-4 h-4 rounded-full border border-white ring-1 ring-white/60" style={{ backgroundColor: c.hex }} />;
-                          })}
-                          <span className="text-[10px] uppercase tracking-wide text-white/40 font-semibold ml-1">
-                            {isExact ? "matches your palette" : "closest available shade"}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-[10px] uppercase tracking-wide text-white/35 font-semibold">Not available in your palette — best overall match</span>
-                      )}
-                    </div>
+                    {(() => {
+                      const { reasons, offPalette } = pickReasons(item, category, answers, sport);
+                      return (
+                        <div>
+                          <ul className="flex flex-col gap-1">
+                            {reasons.map((r) => (
+                              <li key={r} className="flex items-center gap-2 text-sm text-white/80">
+                                <Check size={14} strokeWidth={3} className="flex-shrink-0" /> {r}
+                              </li>
+                            ))}
+                          </ul>
+                          {offPalette && (
+                            <p className="text-xs text-white/40 mt-1.5">Not made in your colors, so this is the best match on everything else.</p>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* The recommended length is also a chip at the top of the
                         results, but by the time someone has scrolled to the
@@ -2627,8 +2655,12 @@ export default function SlopeFit() {
                     )}
 
                     <div className="mt-auto flex gap-2">
-                      <a href={buildShopLink(item, displayColors.map((cid) => colorById[cid]?.label).filter(Boolean))} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-white border border-white/40 rounded-lg py-2 hover:bg-white hover:text-black transition-colors">
-                        <ShoppingBag size={15} /> Shop
+                      <a href={buildShopLink(item, displayColors.map((cid) => colorById[cid]?.label).filter(Boolean))} target="_blank" rel="noopener noreferrer" title={item.productUrl ? `Opens ${item.brand}'s own product page` : "Opens a shopping search - we couldn't link this one to the brand directly"} className="flex-1 min-w-0 flex items-center justify-center gap-1.5 text-sm font-bold uppercase tracking-wide bg-white text-black rounded-lg px-3 py-2.5 hover:bg-white/85 transition-colors">
+                        <ShoppingBag size={15} className="flex-shrink-0" />
+                        {/* Honest about the destination: items without a brand
+                            product page fall back to a shopping search, and the
+                            button says so rather than implying the brand. */}
+                        <span className="truncate">{item.productUrl ? "Shop" : "Find online"}</span>
                       </a>
                       {listLen > 1 && (
                         !isPremium && (picks[category] ?? 0) >= 1 ? (
@@ -2636,7 +2668,7 @@ export default function SlopeFit() {
                             <Lock size={13} /> Premium
                           </button>
                         ) : (
-                          <button onClick={() => swap(category)} title="Search again for a different match" className="px-3 flex items-center justify-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-white/70 border border-white/20 rounded-lg py-2 hover:border-white/60 hover:text-white transition-colors">
+                          <button onClick={() => swap(category)} title="Search again for a different match" aria-label="Search again for a different match" className="px-3 flex items-center justify-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-white/70 border border-white/20 rounded-lg py-2 hover:border-white/60 hover:text-white transition-colors">
                             <Search size={15} /> Search again
                           </button>
                         )
@@ -2697,7 +2729,7 @@ export default function SlopeFit() {
             <button onClick={goToPremium} className="w-full text-left rounded-xl border border-dashed border-white/25 bg-white/[0.03] p-5 mb-8 flex items-start gap-3 hover:border-white/45 hover:bg-white/[0.06] transition-colors">
               <Lock size={18} className="mt-0.5 text-white/50 flex-shrink-0" />
               <span className="text-sm text-white/55">
-                <span className="font-semibold text-white">See Premium:</span> save this setup to your account, unlimited "search again" re-searches per item, share it as a link, and a personalized stylist review.
+                <span className="font-semibold text-white">See Premium:</span> save this setup to your account, unlimited "search again" re-searches per item, your top three per item side by side, and a personalized stylist review.
               </span>
             </button>
 
