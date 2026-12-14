@@ -934,6 +934,28 @@ function buildRankings(answers, sport) {
     }
   }
 
+  /* Different brands for jacket and pants where a pant is just as good.
+     A matching GSOU jacket and GSOU pant came up in about 1 in 10 setups,
+     which reads as a single-brand catalogue rather than a matched kit.
+     Only swaps in a pant that scores within the same band and matches the
+     palette, and clashes with the jacket no more than the current pick. */
+  if (rankings.jacket?.length && rankings.pants?.length > 1 && rankings.pants[0].brand === rankings.jacket[0].brand) {
+    const jacket = rankings.jacket[0];
+    const current = rankings.pants[0];
+    const target = { ...scored, fit: pantFit };
+    const jc = new Set(jacket.colors);
+    const clash = (p) => p.colors.some((c) => jc.has(c));
+    const floor = scoreItem(current, target, "pants") * 0.82;
+    const alt = rankings.pants.slice(1, 12).find(
+      (p) =>
+        p.brand !== jacket.brand &&
+        scoreItem(p, target, "pants") >= floor &&
+        colorScore(p, chosenColors) >= colorScore(current, chosenColors) &&
+        (clash(current) || !clash(p))
+    );
+    if (alt) rankings.pants = [alt, ...rankings.pants.filter((p) => p.id !== alt.id)];
+  }
+
   return { rankings, fit, pantFit, skiLength, boardLength, size };
 }
 
@@ -960,16 +982,24 @@ function shuffleWithinTopTier(sortedList, scoreFn, colorRank) {
   // current best; below that it stays ranked where it is, still reachable
   // via Search Again.
   const topColor = colorRank ? colorRank(sortedList[0]) : 0;
-  let cut = 1;
-  while (
-    cut < sortedList.length &&
-    cut < 4 &&
-    scoreFn(sortedList[cut]) >= threshold &&
-    (!colorRank || colorRank(sortedList[cut]) >= topColor)
-  )
-    cut++;
-  const tier = sortedList.slice(0, cut);
-  const rest = sortedList.slice(cut);
+
+  // One item per brand in the shuffle group. Without this a brand with
+  // many near-identical colourways fills all four slots by itself: GSOU
+  // was the featured jacket in 53% of 4,000 simulated quizzes while being
+  // 33% of the jackets. Its other pieces are not dropped - they follow
+  // straight after the group, so Search Again still reaches them.
+  const tier = [sortedList[0]];
+  const brands = new Set([sortedList[0].brand]);
+  for (let k = 1; k < sortedList.length && tier.length < 4; k++) {
+    const item = sortedList[k];
+    if (scoreFn(item) < threshold) break;
+    if (colorRank && colorRank(item) < topColor) continue;
+    if (brands.has(item.brand)) continue;
+    tier.push(item);
+    brands.add(item.brand);
+  }
+  const inTier = new Set(tier);
+  const rest = sortedList.filter((i) => !inTier.has(i));
   for (let i = tier.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [tier[i], tier[j]] = [tier[j], tier[i]];
