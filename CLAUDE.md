@@ -29,7 +29,7 @@ guide means: a new file in `public/guides/`, a `<url>` block in
 
 ## The catalog
 
-Roughly 232 products, ~47 brands, all in `src/App.jsx`. Every entry is verified
+Roughly 246 products, ~47 brands, all in `src/App.jsx`. Every entry is verified
 against the brand's own live data before it goes in. `.claude/agents/catalog-auditor.md`
 holds the full verification method — **read it before touching catalog data.**
 
@@ -153,7 +153,7 @@ Application answers used, keep these consistent across networks: type **publishe
 category **editorial**, traffic **organic search and direct** — no coupons, no paid,
 no email lists.
 
-**196 of 232 Shop buttons** point at the brand's own product page. The rest fall back
+**210 of 246 Shop buttons** point at the brand's own product page. The rest fall back
 to a Google Shopping search — Atomic and Armada 403 every request, Salomon and Line
 are client-rendered, Scott returns 200 for slugs that do not exist.
 
